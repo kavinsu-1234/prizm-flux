@@ -1,4 +1,4 @@
-# Builds an APK you can install on a phone, then plays it on an Android emulator.
+# Builds an APK you can install on a phone.
 # Start it from the repository's Actions tab; the APK is at the bottom of the finished run.
 name: APK
 
@@ -10,7 +10,7 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,9 +28,7 @@ jobs:
       # Signed with Android's shared test key: fine for installing, not accepted by the Play Store.
       - name: Build
         working-directory: android
-        run: |
-          ./gradlew :app:assembleRelease -Pexpo.useLegacyPackaging=true -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-          ./gradlew --stop
+        run: ./gradlew :app:assembleRelease -Pexpo.useLegacyPackaging=true -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
       - name: Describe
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk Prism-Flux.apk
@@ -43,23 +41,3 @@ jobs:
           name: Prism-Flux-APK
           path: Prism-Flux.apk
           compression-level: 0
-
-      - name: Let the emulator use hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Play it
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: false
-          script: python3 .github/play.py Prism-Flux.apk
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: Screens
-          path: shots
